@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>谁杀死了真相？｜喜鹊谋杀案风格演示</title>
+<style>
+  :root{
+    --ink:#0c0c0e; --red:#c8102e; --red-b:#e03145; --paper:#f5f2e9;
+    --white:#ffffff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#050506;
+    font-family:"Microsoft YaHei","PingFang SC","Helvetica Neue",sans-serif}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;width:1280px;height:720px;overflow:hidden;
+    transform-origin:center center;background:var(--ink);
+    box-shadow:0 30px 120px rgba(0,0,0,.85)}
+
+  .slide{position:absolute;inset:0;width:1280px;height:720px;overflow:hidden;
+    opacity:0;visibility:hidden;transform:scale(1.035) translateY(12px);
+    transition:opacity .7s ease,transform 1.15s cubic-bezier(.16,1,.3,1),visibility .7s}
+  .slide.active{opacity:1;visibility:visible;transform:none}
+  .export .slide{transition:none!important}
+  .export .sweep{display:none!important}
+
+  .black{background:radial-gradient(ellipse at 82% 18%,#1d1d23 0%,#101013 45%,#08080a 100%);color:var(--white)}
+  .paper{background:linear-gradient(135deg,#f8f5ed 0%,#f0ece1 100%);color:#141416}
+  .black::before{content:'';position:absolute;inset:0;pointer-events:none;
+    box-shadow:inset 0 0 200px rgba(0,0,0,.75)}
+  .paper::before{content:'';position:absolute;inset:22px;pointer-events:none;
+    border:1px solid rgba(200,16,46,.16)}
+  .grain{position:absolute;inset:0;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .pad{position:relative;height:100%;padding:60px 88px}
+
+  .kicker{font:700 13px/1.5 "Courier New",monospace;letter-spacing:.24em;
+    text-transform:uppercase;color:var(--red-b)}
+  .paper .kicker{color:#a5122a}
+  .title{font-family:"Songti SC","STSong","SimSun","Noto Serif SC",serif;
+    font-size:58px;line-height:1.2;font-weight:700;letter-spacing:.015em}
+  .title em{font-style:normal;color:var(--red-b)}
+  .paper .title em{color:var(--red)}
+  .lead{font-size:21px;line-height:1.65;margin-top:20px;max-width:830px}
+  .black .lead{color:rgba(255,255,255,.82)}
+  .paper .lead{color:rgba(20,20,22,.72)}
+  .redrule{width:66px;height:5px;background:var(--red);margin:20px 0}
+  .note{font-size:13px;line-height:1.6;letter-spacing:.02em}
+  .black .note{color:rgba(255,255,255,.4)}
+  .paper .note{color:rgba(20,20,22,.42)}
+  .pageno{position:absolute;right:88px;bottom:44px;font:700 14px "Courier New",monospace;
+    letter-spacing:.16em;color:rgba(255,255,255,.5)}
+  .paper .pageno{color:rgba(0,0,0,.42)}
+  .folio{position:absolute;left:88px;bottom:44px;font:11px "Courier New",monospace;
+    letter-spacing:.18em;color:rgba(255,255,255,.32)}
+  .paper .folio{color:rgba(0,0,0,.36)}
+  .side-no{position:absolute;right:60px;top:36px;font:700 22px "Courier New",monospace;
+    letter-spacing:.1em;color:rgba(255,255,255,.18)}
+  .paper .side-no{color:rgba(0,0,0,.14)}
+
+  /* ---------- 01 封面 ---------- */
+  .cover-wrap{display:flex;align-items:center;height:100%}
+  .cover-left{width:63%;z-index:2}
+  .cover-right{width:37%;position:relative;display:flex;align-items:center;justify-content:center}
+  .cover-title{font-family:"Songti SC","STSong","SimSun",serif;font-size:80px;
+    line-height:1.12;font-weight:700;letter-spacing:.01em;margin-top:8px}
+  .cover-title span{color:var(--red-b)}
+  .cover-sub{font-size:23px;letter-spacing:.1em;margin-top:26px;color:rgba(255,255,255,.8)}
+  .cover-meta{display:flex;gap:44px;margin-top:52px;font-size:14px;letter-spacing:.05em;
+    color:rgba(255,255,255,.5)}
+  .cover-meta span{border-left:2px solid var(--red);padding-left:14px}
+  .magpie{width:100%;max-width:430px;filter:drop-shadow(0 0 45px rgba(200,16,46,.22))}
+  .wm-cover{position:absolute;right:22px;top:-30px;font:700 400px/1 Georgia,serif;
+    color:rgba(255,255,255,.028)}
+  .stamp{position:absolute;top:52px;right:-6px;transform:rotate(13deg);
+    border:3px solid var(--red-b);color:var(--red-b);padding:10px 18px;text-align:center;
+    font-family:"Songti SC","STSong","SimSun",serif;font-size:24px;font-weight:700;
+    letter-spacing:.22em;opacity:.92}
+  .stamp small{display:block;font:700 10px "Courier New",monospace;letter-spacing:.18em;margin-top:4px}
+
+  /* ---------- 02 目录 ---------- */
+  .toc{list-style:none;margin-top:26px}
+  .toc li{display:flex;align-items:center;gap:24px;padding:17px 0;
+    border-top:1px solid rgba(0,0,0,.14)}
+  .toc li:last-child{border-bottom:1px solid rgba(0,0,0,.14)}
+  .toc-num{font:700 40px/1 Georgia,serif;color:var(--red);width:74px}
+  .toc strong{display:block;font-family:"Songti SC","STSong","SimSun",serif;
+    font-size:25px;font-weight:700;letter-spacing:.04em}
+  .toc .desc{display:block;font-size:14px;color:rgba(0,0,0,.5);margin-top:4px}
+  .toc-arrow{margin-left:auto;color:var(--red);font-size:24px}
+  .toc-figure{position:absolute;right:92px;top:250px;width:190px;opacity:.16}
+
+  /* ---------- 03 案发 ---------- */
+  .timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:44px}
+  .ev{position:relative;border-left:2px solid rgba(255,255,255,.16);padding-left:18px;min-height:150px}
+  .ev::before{content:'';position:absolute;left:-7px;top:3px;width:12px;height:12px;
+    border-radius:50%;background:var(--red-b);box-shadow:0 0 16px rgba(224,49,69,.6)}
+  .ev time{display:block;font:700 25px/1 "Courier New",monospace;color:var(--red-b)}
+  .ev p{font-size:15px;line-height:1.75;margin-top:14px;color:rgba(255,255,255,.76)}
+  .ev strong{color:#fff}
+  .case-tag{position:absolute;right:88px;top:150px;text-align:right;
+    font:700 12px "Courier New",monospace;letter-spacing:.16em;color:rgba(255,255,255,.3);line-height:1.9}
+
+  /* ---------- 嫌疑人页 ---------- */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:64px;margin-top:32px;align-items:center}
+  .points{list-style:none}
+  .points li{position:relative;padding:13px 0 13px 26px;font-size:17px;line-height:1.65;
+    border-bottom:1px solid rgba(0,0,0,.13)}
+  .black .points li{border-color:rgba(255,255,255,.14);color:rgba(255,255,255,.82)}
+  .points li::before{content:'';position:absolute;left:0;top:22px;width:9px;height:9px;
+    background:var(--red)}
+  .points b{color:var(--red)}
+  .black .points b{color:var(--red-b)}
+  .motive{margin-top:22px;font:700 13px "Courier New",monospace;letter-spacing:.08em;color:var(--red)}
+  .black .motive{color:var(--red-b)}
+  .figure{display:flex;align-items:center;justify-content:center;position:relative;min-height:320px}
+  .figure svg{max-width:100%;max-height:330px}
+  .big-bang{font:700 250px/1 Georgia,serif;color:var(--red-b);
+    text-shadow:0 0 80px rgba(224,49,69,.35)}
+  .bang-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+  .bang-wrap::before,.bang-wrap::after{content:'';position:absolute;left:50%;top:50%;
+    width:420px;height:1px;background:rgba(224,49,69,.35);transform-origin:center}
+  .bang-wrap::before{transform:translate(-50%,-50%) rotate(28deg)}
+  .bang-wrap::after{transform:translate(-50%,-50%) rotate(-28deg)}
+  .suspect-letter{position:absolute;right:78px;top:100px;font:700 260px/1 Georgia,serif;
+    color:rgba(200,16,46,.08)}
+
+  /* ---------- 07 物证板 ---------- */
+  .board{margin-top:22px;display:flex;gap:34px;align-items:center}
+  .board-svg{flex:0 0 660px}
+  .board-notes{flex:1;font-size:16px;line-height:1.8;color:rgba(255,255,255,.8)}
+  .board-notes div{padding:11px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+  .board-notes span{color:var(--red-b);font-weight:700;margin-right:10px}
+  .verdict{margin-top:20px;padding:14px 20px;border-left:4px solid var(--red-b);
+    background:rgba(224,49,69,.08);font-size:17px;color:#fff}
+
+  /* ---------- 08 结案 ---------- */
+  .closing-quote{font-family:"Songti SC","STSong","SimSun",serif;font-size:38px;
+    line-height:1.5;font-weight:700;max-width:720px;margin-top:8px}
+  .closing-quote em{font-style:normal;color:var(--red)}
+  .imperatives{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:42px;max-width:790px}
+  .imp{border-top:3px solid var(--red);padding-top:14px}
+  .imp strong{font-family:"Songti SC","STSong","SimSun",serif;font-size:22px;display:block}
+  .imp p{font-size:14px;line-height:1.6;color:rgba(0,0,0,.6);margin-top:8px}
+  .seal{position:absolute;right:96px;top:190px;width:230px;height:230px;border-radius:50%;
+    border:6px double var(--red);color:var(--red);transform:rotate(-14deg);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:"Songti SC","STSong","SimSun",serif;font-size:46px;font-weight:700;
+    letter-spacing:.14em;opacity:.86}
+  .seal small{font:700 12px "Courier New",monospace;letter-spacing:.16em;margin-top:8px}
+  .endline{position:absolute;left:88px;bottom:100px;font-family:"Songti SC","STSong","SimSun",serif;
+    font-size:22px;color:var(--red);letter-spacing:.06em}
+
+  /* ---------- 导航 ---------- */
+  .sweep{position:absolute;top:0;left:0;width:5px;height:100%;background:var(--red-b);
+    z-index:30;opacity:0;pointer-events:none;box-shadow:0 0 30px rgba(224,49,69,.7)}
+  .sweep.run{animation:sweep 1s ease-in-out}
+  @keyframes sweep{0%{left:0;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:100%;opacity:0}}
+  .controls{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:50;
+    display:flex;align-items:center;gap:20px;background:rgba(12,12,16,.78);
+    border:1px solid rgba(255,255,255,.12);border-radius:40px;padding:8px 16px;
+    backdrop-filter:blur(10px)}
+  .controls button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);
+    background:transparent;color:#fff;font-size:16px;cursor:pointer;transition:.2s}
+  .controls button:hover{background:var(--red);border-color:var(--red)}
+  .counter{font:700 12px "Courier New",monospace;letter-spacing:.14em;color:rgba(255,255,255,.7);min-width:64px;text-align:center}
+  .progress{position:fixed;bottom:0;left:0;height:3px;background:var(--red);z-index:51;transition:width .5s ease}
+  .hint{position:fixed;top:18px;right:22px;font:11px "Courier New",monospace;
+    letter-spacing:.1em;color:rgba(255,255,255,.3);z-index:50}
+
+  /* ===== 叙事化创意转场系统 ===== */
+  .fx{position:absolute;inset:0;z-index:35;pointer-events:none;overflow:hidden;visibility:hidden}
+  .fx.on{visibility:visible}
+  .fx > div{position:absolute;inset:0;opacity:0}
+  .fx.on > div{opacity:1}
+  /* A 封条撕裂 */
+  .fx-seal{display:none}
+  .fx.t-seal .fx-seal{display:block}
+  .fx-seal i{position:absolute;top:0;bottom:0;width:53%;background:linear-gradient(180deg,#e03145,#8c0a1e)}
+  .fx-seal i:first-child{left:0;clip-path:polygon(0 0,100% 0,95% 9%,100% 20%,94% 33%,100% 47%,95% 61%,100% 74%,94% 87%,100% 100%,0 100%)}
+  .fx-seal i:last-child{right:0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,6% 87%,0 74%,5% 61%,0 47%,6% 33%,0 20%,5% 9%)}
+  .fx.t-seal.run .fx-seal i:first-child{animation:sealL .9s cubic-bezier(.6,0,.3,1) forwards}
+  .fx.t-seal.run .fx-seal i:last-child{animation:sealR .9s cubic-bezier(.6,0,.3,1) forwards}
+  @keyframes sealL{0%{transform:translateX(-103%)}45%,55%{transform:translateX(0)}100%{transform:translateX(-103%) skewY(-2deg)}}
+  @keyframes sealR{0%{transform:translateX(103%)}45%,55%{transform:translateX(0)}100%{transform:translateX(103%) skewY(2deg)}}
+  /* B 监控故障 */
+  .fx-glitch{display:none;background:repeating-linear-gradient(0deg,rgba(224,49,69,.18) 0 2px,transparent 2px 6px)}
+  .fx-glitch::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,180,255,.12),transparent 30%,transparent 70%,rgba(255,0,60,.14))}
+  .fx.t-glitch .fx-glitch{display:block}
+  .fx.t-glitch.run .fx-glitch{animation:glitch .9s steps(1) forwards}
+  @keyframes glitch{
+    0%,7%{opacity:0;transform:none}
+    9%{opacity:1;transform:translateX(-7px) skewX(3deg)}
+    15%{transform:translateX(9px) skewX(-4deg)}
+    22%{transform:translateX(-5px) scaleY(1.03)}
+    30%{opacity:.8;transform:translateX(6px)}
+    38%{opacity:1;transform:none}
+    46%{opacity:1;transform:translateX(-4px)}
+    60%{opacity:.55;transform:translateX(5px)}
+    100%{opacity:0;transform:none}
+  }
+  /* C 档案卡翻转（作用于 slide） */
+  .slide.flip-in{animation:flipIn .85s cubic-bezier(.2,.8,.2,1) both}
+  .slide.flip-out{animation:flipOut .4s ease both}
+  @keyframes flipIn{0%{transform:perspective(1500px) rotateY(-90deg) scale(.9);opacity:.25}55%{opacity:1}100%{transform:perspective(1500px) rotateY(0) scale(1)}}
+  @keyframes flipOut{to{transform:perspective(1500px) rotateY(55deg) scale(.92);opacity:0}}
+  .fx-flip{display:none;background:rgba(6,6,9,.9)}
+  .fx.t-flip .fx-flip{display:block}
+  .fx.t-flip.run .fx-flip{animation:flipBg .9s ease forwards}
+  @keyframes flipBg{0%{opacity:0}40%,55%{opacity:.7}100%{opacity:0}}
+  /* D 百叶窗 */
+  .fx-venetian{display:none}
+  .fx.t-venetian .fx-venetian{display:block}
+  .fx-venetian i{position:absolute;left:0;right:0;height:16.7%;background:#08080a;transform:scaleY(0);transform-origin:top}
+  .fx-venetian i:nth-child(1){top:0}.fx-venetian i:nth-child(2){top:16.7%}.fx-venetian i:nth-child(3){top:33.4%}
+  .fx-venetian i:nth-child(4){top:50.1%}.fx-venetian i:nth-child(5){top:66.8%}.fx-venetian i:nth-child(6){top:83.5%}
+  .fx.t-venetian.run .fx-venetian i{animation:ven .9s cubic-bezier(.7,0,.3,1) forwards}
+  .fx-venetian i:nth-child(2){animation-delay:.025s}.fx-venetian i:nth-child(3){animation-delay:.05s}
+  .fx-venetian i:nth-child(4){animation-delay:.075s}.fx-venetian i:nth-child(5){animation-delay:.05s}.fx-venetian i:nth-child(6){animation-delay:.025s}
+  @keyframes ven{0%{transform:scaleY(0)}45%,55%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+  /* E 红绳牵引 */
+  .fx-string{display:none;background:rgba(8,8,10,.95);clip-path:inset(0 100% 0 0)}
+  .fx.t-string .fx-string{display:block}
+  .fx.t-string.run .fx-string{animation:strMask .9s cubic-bezier(.7,0,.3,1) forwards}
+  @keyframes strMask{0%{clip-path:inset(0 100% 0 0)}45%,55%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 100%)}}
+  .fx-string svg{position:absolute;inset:0;width:100%;height:100%}
+  .fx-string path{fill:none;stroke:#e03145;stroke-width:2;filter:drop-shadow(0 0 6px #e03145)}
+  .fx.t-string.run .fx-string path{stroke-dasharray:1600;animation:drawStr .55s ease forwards}
+  @keyframes drawStr{to{stroke-dashoffset:0}}
+  /* F 印章盖下 */
+  .fx-stamp{display:none}
+  .fx.t-stamp .fx-stamp{display:block}
+  .fx-stamp .ring{position:absolute;left:50%;top:50%;width:min(72vh,72vw);height:min(72vh,72vw);margin:calc(min(72vh,72vw)/-2);border:20px solid #c8102e;border-radius:50%;opacity:0;transform:scale(3)}
+  .fx-stamp .word{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(3);font:700 clamp(48px,8vw,110px) "Songti SC","STSong",serif;color:#fff;letter-spacing:.24em;opacity:0;white-space:nowrap}
+  .fx.t-stamp.run .fx-stamp{animation:stampBg .9s forwards}
+  .fx.t-stamp.run .ring{animation:stampRing .9s cubic-bezier(.2,.9,.3,1) forwards}
+  .fx.t-stamp.run .word{animation:stampWord .9s cubic-bezier(.2,.9,.3,1) forwards}
+  @keyframes stampBg{0%{background:rgba(8,8,10,0)}38%{background:rgba(150,10,32,.6)}55%{background:rgba(8,8,10,.92)}100%{background:rgba(8,8,10,0)}}
+  @keyframes stampRing{0%{transform:scale(3);opacity:0}42%{transform:scale(.88);opacity:1}55%{transform:scale(1);opacity:1}100%{transform:scale(1.35);opacity:0}}
+  @keyframes stampWord{0%{transform:translate(-50%,-50%) scale(3);opacity:0}45%{transform:translate(-50%,-50%) scale(1);opacity:1}60%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
+  .export .fx{display:none!important}
+  /* 转场期间禁用 slide 自身过渡，避免两页内容叠影 */
+  #stage.fxing .slide{transition:none!important}
+
+  /* ===== guizang-ppt-skill 增强层：入场动效 / 组件 / Ghost ===== */
+  [data-anim]{opacity:1}
+  body.motion-ready [data-anim]{opacity:0}
+  body.motion-ready [data-anim="left"]{transform:translateX(-24px)}
+  body.motion-ready [data-anim="right"]{transform:translateX(24px)}
+  body.motion-ready [data-anim="line"]{opacity:0;transform:translateY(10px)}
+  #overview [data-anim]{opacity:1!important;transform:none!important}
+  .ghost{position:absolute;font-family:"Songti SC","STSong","SimSun",serif;
+    font-size:190px;line-height:.8;font-weight:700;opacity:.028;
+    pointer-events:none;user-select:none;white-space:nowrap}
+  .black .ghost{color:#fff}
+  .paper .ghost{color:#141416}
+
+  /* Stat 数字矩阵 */
+  .stats{display:grid;gap:18px;margin-top:26px}
+  .stats.g3{grid-template-columns:repeat(3,1fr)}
+  .stat{border-top:2px solid var(--red);padding-top:12px;position:relative}
+  .stat .m{font:700 11px "Courier New",monospace;letter-spacing:.14em;color:var(--red-b)}
+  .paper .stat .m{color:var(--red)}
+  .stat .n{font-family:"Songti SC","STSong","SimSun",serif;font-size:52px;
+    line-height:1.1;font-weight:700;margin-top:4px;display:block}
+  .stat .n em{font-size:.4em;font-style:normal;opacity:.55;margin-left:3px}
+  .stat .l{font-size:13px;line-height:1.5;opacity:.6;margin-top:4px;display:block}
+
+  /* Callout 金句框 */
+  .callout{border-left:4px solid var(--red);padding:16px 24px;
+    background:rgba(200,16,46,.07);position:relative}
+  .callout .q{font-family:"Songti SC","STSong","SimSun",serif;font-size:26px;
+    line-height:1.5;font-weight:700}
+  .callout .cite{display:block;margin-top:10px;font:11px "Courier New",monospace;
+    letter-spacing:.1em;color:var(--red-b);opacity:.85}
+
+  /* Pillar 支柱卡 */
+  .pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .pillar{border-top:3px solid var(--red);padding:16px 4px}
+  .pillar .ic{font:700 22px "Courier New",monospace;color:var(--red-b);margin-bottom:10px}
+  .paper .pillar .ic{color:var(--red)}
+  .pillar .t{font-family:"Songti SC","STSong","SimSun",serif;font-size:23px;font-weight:700}
+  .pillar .d{font-size:14px;line-height:1.6;opacity:.62;margin-top:8px}
+
+  /* 荧光高亮 */
+  .hi{position:relative;z-index:1;white-space:nowrap}
+  .hi::after{content:'';position:absolute;left:-2px;right:-2px;bottom:.08em;height:.42em;
+    background:rgba(200,16,46,.28);z-index:-1}
+
+  /* 演讲者模式 */
+  #speaker{position:fixed;inset:0;background:#0b0b0f;z-index:100;display:none;
+    color:#e8e8ee;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+  #speaker.on{display:flex;gap:18px;padding:22px}
+  .sp-main{flex:1;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .sp-prev{flex:0 0 300px;display:flex;flex-direction:column;gap:12px}
+  .sp-screen{position:relative;width:100%;aspect-ratio:16/9;background:#000;
+    border:1px solid #2a2a32;overflow:hidden;transform-origin:top left}
+  .sp-screen .slide{transform:none!important;opacity:0}
+  .sp-screen .slide.active{opacity:1}
+  .sp-label{font:700 11px "Courier New",monospace;letter-spacing:.16em;color:#8a8a94}
+  .sp-notes{flex:1;background:#141419;border:1px solid #262630;padding:20px 22px;
+    border-radius:8px;font-size:19px;line-height:1.85;overflow:auto;white-space:pre-wrap}
+  .sp-bar{display:flex;align-items:center;gap:18px;font:13px "Courier New",monospace;color:#b9b9c4}
+  .sp-bar button{background:#1c1c24;color:#e8e8ee;border:1px solid #33333e;border-radius:6px;
+    padding:8px 14px;cursor:pointer;font-size:13px}
+  .sp-bar button:hover{background:var(--red)}
+  .sp-timer{font-size:26px;font-weight:700;color:#fff}
+  .sp-progress{height:4px;background:#2a2a32;border-radius:2px;overflow:hidden;margin-top:8px}
+  .sp-progress i{display:block;height:100%;background:var(--red-b);width:0}
+
+  /* ===== 画面创意细节 ===== */
+  /* 胶片边缘齿孔 */
+  .perf{position:absolute;top:0;bottom:0;width:16px;z-index:3;pointer-events:none;
+    background-image:repeating-linear-gradient(180deg,rgba(255,255,255,.16) 0 14px,transparent 14px 30px);
+    -webkit-mask-image:repeating-linear-gradient(180deg,#000 0 14px,transparent 14px 30px)}
+  .perf.l{left:0}.perf.r{right:0;transform:scaleX(-1)}
+  .paper .perf{background-image:repeating-linear-gradient(180deg,rgba(0,0,0,.13) 0 14px,transparent 14px 30px)}
+  /* 时间码 */
+  .timecode{position:absolute;top:14px;left:104px;font:700 11px "Courier New",monospace;
+    letter-spacing:.12em;color:rgba(255,255,255,.28);z-index:4}
+  .timecode .rec{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red-b);
+    margin-right:8px;vertical-align:middle;animation:rec 1.6s infinite}
+  @keyframes rec{0%,100%{opacity:1}50%{opacity:.15}}
+  .paper .timecode{color:rgba(0,0,0,.25)}
+  /* 装订孔 */
+  .binder{position:absolute;left:26px;top:0;bottom:0;width:2px;z-index:3;pointer-events:none}
+  .binder::before{content:'';position:absolute;left:-6px;top:0;bottom:0;width:14px;
+    background-image:radial-gradient(circle,rgba(0,0,0,.28) 0 4px,transparent 5px);
+    background-size:14px 120px;background-repeat:repeat-y}
+  /* 漂浮尘埃 */
+  .dust{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+  .dust i{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);
+    animation:float linear infinite}
+  .paper .dust i{background:rgba(200,16,46,.35)}
+  @keyframes float{
+    0%{transform:translate3d(0,20px,0);opacity:0}
+    12%{opacity:var(--o,.5)}
+    88%{opacity:var(--o,.5)}
+    100%{transform:translate3d(var(--dx,20px),-720px,0);opacity:0}
+  }
+  .export .dust{display:none}
+  /* 喜鹊眨眼 */
+  .magpie .eye-lid{transform-origin:center;animation:blink 5.2s infinite}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+  /* 结案印章砸落 */
+  .slide[data-title="结案"] .seal{animation:sealDrop .9s cubic-bezier(.2,1.5,.35,1) both}
+  @keyframes sealDrop{
+    0%{transform:scale(3.4) rotate(4deg);opacity:0;filter:blur(6px)}
+    55%{transform:scale(.9) rotate(-16deg);opacity:1;filter:blur(0)}
+    70%{transform:scale(1.04) rotate(-12deg)}
+    100%{transform:scale(1) rotate(-14deg);opacity:.9}
+  }
+  /* 线索板红绳脉冲 */
+  .board-svg .string-node{animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+  /* 提示词小字 */
+  .hint b{color:var(--red-b)}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+
+    <!-- 01 封面 -->
+    <section class="slide black active" data-animate="hero" data-title="封面" data-transition="seal">
+      <div class="grain"></div><div class="wm-cover">01</div>
+      <div class="pad cover-wrap">
+        <div class="cover-left">
+          <div class="kicker" data-anim>CONFIDENTIAL / CASE FILE NO. 001</div>
+          <div class="redrule" data-anim></div>
+          <h1 class="cover-title" data-anim>谁杀死了<br><span>真相</span>？</h1>
+          <p class="cover-sub" data-anim>一场关于信息时代的侦查报告</p>
+          <div class="cover-meta" data-anim><span>新闻传播研究 · 第四次作业</span><span>档案状态：侦查中</span></div>
+        </div>
+        <div class="cover-right">
+          <svg class="magpie" data-anim viewBox="0 0 400 430" xmlns="http://www.w3.org/2000/svg">
+            <defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#f04356"/><stop offset="1" stop-color="#9c0a1e"/>
+            </linearGradient></defs>
+            <path d="M232 214 C 305 234, 342 305, 356 414 C 320 360, 284 320, 238 286 Z" fill="url(#mg)"/>
+            <path d="M150 198 C 198 168, 252 184, 270 226 C 286 262, 250 296, 206 292 C 164 288, 130 258, 136 226 Z" fill="url(#mg)"/>
+            <circle cx="142" cy="160" r="41" fill="url(#mg)"/>
+            <path d="M110 150 L 58 165 L 108 180 Z" fill="url(#mg)"/>
+            <path d="M176 200 C 226 194, 264 220, 276 262 C 238 250, 204 246, 174 238 Z" fill="#08080a" opacity=".5"/>
+            <circle cx="128" cy="151" r="5" fill="#08080a"/>
+            <ellipse class="eye-lid" cx="128" cy="146" rx="13" ry="11" fill="url(#mg)"/>
+            <path d="M196 290 L 188 342 M228 284 L 234 336" stroke="url(#mg)" stroke-width="6" fill="none"/>
+            <path d="M116 350 C 200 336, 300 344, 388 358" stroke="#f5f2e9" stroke-width="5" opacity=".26" fill="none"/>
+          </svg>
+          <div class="stamp" data-anim>机 密<small>TOP SECRET</small></div>
+        </div>
+      </div>
+      <div class="folio">CASE FILE 001 · MAGPIE MURDERS STYLE</div>
+      <div class="pageno">01 / 08</div>
+    </section>
+
+    <!-- 02 目录 -->
+    <section class="slide paper" data-title="卷宗目录" data-transition="seal">
+      <div class="grain"></div><div class="side-no">02</div>
+      <div class="ghost" style="right:-30px;top:230px">FILE</div>
+      <div class="pad" style="z-index:2">
+        <div class="kicker" data-anim>TABLE OF CONTENTS / 卷宗目录</div>
+        <h2 class="title" style="margin-top:14px" data-anim>四个章节，<br>一桩<em>悬案</em>。</h2>
+        <div class="redrule" data-anim></div>
+        <ol class="toc" data-anim>
+          <li><span class="toc-num">01</span><div><strong>案发</strong><span class="desc">真相失踪的 24 小时</span></div><span class="toc-arrow">→</span></li>
+          <li><span class="toc-num">02</span><div><strong>嫌疑人</strong><span class="desc">算法、流量与生成式 AI 的供词</span></div><span class="toc-arrow">→</span></li>
+          <li><span class="toc-num">03</span><div><strong>物证</strong><span class="desc">三条线索指向同一名共犯</span></div><span class="toc-arrow">→</span></li>
+          <li><span class="toc-num">04</span><div><strong>结案</strong><span class="desc">给新闻人的判决书</span></div><span class="toc-arrow">→</span></li>
+        </ol>
+        <svg class="toc-figure" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="100" cy="100" r="74" fill="none" stroke="#c8102e" stroke-width="4"/>
+          <circle cx="100" cy="100" r="30" fill="none" stroke="#141416" stroke-width="4"/>
+          <path d="M100 26 L100 174 M26 100 L174 100" stroke="#141416" stroke-width="4"/>
+          <circle cx="100" cy="100" r="9" fill="#c8102e"/>
+        </svg>
+      </div>
+      <div class="folio">CASE FILE 001 · 侦查路线图</div><div class="pageno">02 / 08</div>
+    </section>
+
+    <!-- 03 案发 -->
+    <section class="slide black" data-title="案发" data-transition="glitch">
+      <div class="grain"></div><div class="side-no">03</div>
+      <div class="ghost" style="right:-20px;top:-40px">24H</div>
+      <div class="pad" style="z-index:2">
+        <div class="kicker" data-anim>CHAPTER 01 / 案发现场</div>
+        <h2 class="title" style="margin-top:12px" data-anim>真相失踪的<br><em>24 小时</em></h2>
+        <p class="lead" data-anim>当情绪比事实跑得更快，现场就只剩下猜测。</p>
+        <div class="case-tag" data-anim>SCENE: ONLINE<br>WEATHER: 情绪多云<br>SUSPECTS: UNKNOWN</div>
+        <div class="timeline">
+          <div class="ev" data-anim><time>07:12</time><p>一段监控被剪成 <strong>15 秒</strong>，上下文消失。</p></div>
+          <div class="ev" data-anim><time>09:40</time><p>关键词冲上热搜，标题只剩一个<strong>问号</strong>。</p></div>
+          <div class="ev" data-anim><time>13:05</time><p>第一个"目击者"账号开播，讲述细节越来越完整。</p></div>
+          <div class="ev" data-anim><time>19:30</time><p>官方通报发布，阅读量不足猜测的<strong>十分之一</strong>。</p></div>
+        </div>
+        <p class="note" style="margin-top:30px" data-anim>注：本页为教学模拟案例，情节为典型情境的合成，不指向具体真实事件。</p>
+      </div>
+      <div class="folio">CRIME SCENE REPORT</div><div class="pageno">03 / 08</div>
+    </section>
+
+    <!-- 04 嫌疑人 A -->
+    <section class="slide paper" data-title="嫌疑人A" data-transition="flip" data-animate="directional">
+      <div class="grain"></div><div class="side-no">04</div><div class="suspect-letter">A</div>
+      <div class="ghost" style="right:-30px;top:250px">A</div>
+      <div class="pad" style="z-index:2">
+        <div class="kicker" data-anim>CHAPTER 02 / 嫌疑人 A</div>
+        <h2 class="title" style="margin-top:12px" data-anim>算法：<em>我只是推荐<br>你爱看的。</em></h2>
+        <p class="lead" data-anim>回音室不是阴谋，是数学。</p>
+        <div class="cols">
+          <div data-anim="left">
+            <ul class="points">
+              <li><b>过滤气泡</b>　相似观点反复出现，异质信息被静默过滤。</li>
+              <li><b>确认偏误</b>　我们点击我们认同的，算法遂了我们的愿。</li>
+              <li><b>可见性分配</b>　谁被看见，由留存曲线决定，而非公共价值。</li>
+            </ul>
+            <div class="motive">动机：留存　｜　证据：你上一次点开不同立场的文章，是什么时候？</div>
+          </div>
+          <div class="figure" data-anim="right">
+            <div>
+            <svg viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="180" cy="180" r="152" fill="none" stroke="#c8102e" stroke-opacity=".2" stroke-width="2"/>
+              <circle cx="180" cy="180" r="112" fill="none" stroke="#c8102e" stroke-opacity=".4" stroke-width="2" stroke-dasharray="7 9"/>
+              <circle cx="180" cy="180" r="70" fill="#c8102e" fill-opacity=".08" stroke="#c8102e" stroke-width="2"/>
+              <circle cx="180" cy="158" r="19" fill="#141416"/>
+              <path d="M140 226 C140 190,220 190,220 226 Z" fill="#141416"/>
+              <text x="180" y="30" text-anchor="middle" font-family="Courier New" font-size="13" fill="#c8102e">同类观点</text>
+              <text x="180" y="352" text-anchor="middle" font-family="Courier New" font-size="13" fill="#c8102e">信息茧房</text>
+            </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="folio">SUSPECT A · ALGORITHM</div><div class="pageno">04 / 08</div>
+    </section>
+
+    <!-- 05 嫌疑人 B -->
+    <section class="slide black" data-title="嫌疑人B" data-transition="venetian" data-animate="directional">
+      <div class="grain"></div><div class="side-no">05</div><div class="suspect-letter" style="color:rgba(224,49,69,.09)">B</div>
+      <div class="ghost" style="right:-40px;top:255px">CLICK</div>
+      <div class="pad" style="z-index:2">
+        <div class="kicker" data-anim>CHAPTER 02 / 嫌疑人 B</div>
+        <h2 class="title" style="margin-top:12px" data-anim>流量：<em>愤怒，是最<br>便宜的燃料。</em></h2>
+        <p class="lead" data-anim>情绪的传播速度，永远跑在理性前面。</p>
+        <div class="cols">
+          <div data-anim="left">
+            <ul class="points" style="color:rgba(255,255,255,.82)">
+              <li><b>标题党</b>　把复杂事件压成一个问号，把疑问变成点击。</li>
+              <li><b>情绪先行</b>　愤怒与恐惧拿到最高转发权重，冷静排在最后。</li>
+              <li><b>注意力收割</b>　真相需要核查，<span class="hi">热点只需要速度</span>。</li>
+            </ul>
+            <div class="motive">动机：点击　｜　证据：热搜榜上，疑问句永远比陈述句多。</div>
+          </div>
+          <div class="figure" data-anim="right"><div class="bang-wrap"><div class="big-bang">!</div></div></div>
+        </div>
+      </div>
+      <div class="folio">SUSPECT B · TRAFFIC</div><div class="pageno">05 / 08</div>
+    </section>
+
+    <!-- 06 嫌疑人 C -->
+    <section class="slide paper" data-title="嫌疑人C" data-transition="flip" data-animate="directional">
+      <div class="grain"></div><div class="side-no">06</div><div class="suspect-letter">C</div>
+      <div class="ghost" style="left:-40px;top:-50px">FAKE</div>
+      <div class="pad" style="z-index:2">
+        <div class="kicker" data-anim>CHAPTER 02 / 嫌疑人 C</div>
+        <h2 class="title" style="margin-top:12px" data-anim>生成式 AI：<em>眼见，<br>不再为实。</em></h2>
+        <p class="lead" data-anim>当图像可以被一句话生成，核查成了最后的防线。</p>
+        <div class="cols">
+          <div data-anim="left">
+            <ul class="points">
+              <li><b>深度伪造</b>　声音、面孔与现场，都可以被合成得毫无破绽。</li>
+              <li><b>批量生产</b>　造谣的边际成本趋近于零，辟谣的成本却高得离谱。</li>
+              <li><b>溯源困难</b>　传播链一旦断裂，真假只剩下"我看着像真的"。</li>
+            </ul>
+            <div class="motive">动机：效率　｜　证据：你收藏的那张图，可能诞生于 30 秒前。</div>
+          </div>
+          <div class="figure" data-anim="right">
+            <svg viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg">
+              <rect x="36" y="42" width="288" height="276" fill="none" stroke="#141416" stroke-width="3" stroke-dasharray="11 9"/>
+              <circle cx="146" cy="164" r="56" fill="#141416" opacity=".88"/>
+              <path d="M96 270 C96 210,196 210,196 270 Z" fill="#141416" opacity=".88"/>
+              <circle cx="216" cy="164" r="56" fill="#c8102e" opacity=".55"/>
+              <path d="M166 270 C166 210,266 210,266 270 Z" fill="#c8102e" opacity=".55"/>
+              <path d="M182 56 L206 304" stroke="#f8f5ed" stroke-width="7"/>
+              <text x="180" y="344" text-anchor="middle" font-family="Courier New" font-size="13" fill="#c8102e">REAL ? FAKE</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="folio">SUSPECT C · GENERATIVE AI</div><div class="pageno">06 / 08</div>
+    </section>
+
+    <!-- 07 物证 -->
+    <section class="slide black" data-title="物证推理" data-transition="string">
+      <div class="grain"></div><div class="side-no">07</div>
+      <div class="ghost" style="right:-25px;top:-45px">WHY</div>
+      <div class="pad" style="z-index:2">
+        <div class="kicker" data-anim>CHAPTER 03 / 物证与推理</div>
+        <h2 class="title" style="margin-top:12px" data-anim>三个嫌疑人，<em>一个共犯</em>。</h2>
+        <p class="lead" style="margin-bottom:4px" data-anim>把线索钉在墙上，红绳指向同一个方向。</p>
+        <div class="board" data-anim>
+          <svg class="board-svg" viewBox="0 0 660 360" xmlns="http://www.w3.org/2000/svg">
+            <path d="M116 66 L 330 180 M116 180 L 330 180 M116 294 L 330 180" stroke="#e03145" stroke-width="2" stroke-opacity=".75" fill="none"/>
+            <path d="M330 180 L 520 180" stroke="#e03145" stroke-width="3" stroke-dasharray="9 7" fill="none"/>
+            <circle class="string-node" cx="116" cy="66" r="8" fill="#e03145"/><circle class="string-node" cx="116" cy="180" r="8" fill="#e03145" style="animation-delay:.6s"/><circle class="string-node" cx="116" cy="294" r="8" fill="#e03145" style="animation-delay:1.2s"/>
+            <rect x="34" y="42" width="150" height="48" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+            <rect x="34" y="156" width="150" height="48" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+            <rect x="34" y="270" width="150" height="48" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+            <text x="109" y="72" text-anchor="middle" font-family="SimSun" font-size="20" fill="#fff">算法</text>
+            <text x="109" y="186" text-anchor="middle" font-family="SimSun" font-size="20" fill="#fff">流量</text>
+            <text x="109" y="300" text-anchor="middle" font-family="SimSun" font-size="20" fill="#fff">技术</text>
+            <circle cx="330" cy="180" r="62" fill="rgba(224,49,69,.12)" stroke="#e03145" stroke-width="3"/>
+            <text x="330" y="176" text-anchor="middle" font-family="SimSun" font-size="21" fill="#fff">注意力</text>
+            <text x="330" y="204" text-anchor="middle" font-family="SimSun" font-size="21" fill="#fff">经济</text>
+            <circle cx="520" cy="180" r="48" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2"/>
+            <text x="520" y="188" text-anchor="middle" font-family="SimSun" font-size="20" fill="rgba(255,255,255,.7)">真相</text>
+            <path d="M488 148 L552 212 M552 148 L488 212" stroke="#e03145" stroke-width="4"/>
+          </svg>
+          <div class="board-notes">
+            <div><span>01</span>算法决定你看见什么</div>
+            <div><span>02</span>流量决定什么被放大</div>
+            <div><span>03</span>技术决定什么能被伪造</div>
+            <div><span>04</span>三者合谋：真相让位于速度</div>
+          </div>
+        </div>
+        <div class="verdict" data-anim>推理结论：这不是某一次失误，而是一套系统的合谋。</div>
+      </div>
+      <div class="folio">EVIDENCE BOARD</div><div class="pageno">07 / 08</div>
+    </section>
+
+    <!-- 08 结案 -->
+    <section class="slide paper" data-title="结案" data-transition="stamp" data-animate="quote">
+      <div class="grain"></div><div class="side-no">08</div>
+      <div class="ghost" style="right:-20px;top:250px">END</div>
+      <div class="pad" style="z-index:2">
+        <div class="kicker" data-anim>CHAPTER 04 / 结案陈词</div>
+        <div class="closing-quote">
+          <span data-anim="line" style="display:block">真相不会自己回来。</span>
+          <span data-anim="line" style="display:block">它靠有人一次次<em>追问、核查、公开</em>。</span>
+        </div>
+        <div class="redrule" style="margin-top:26px" data-anim></div>
+        <div class="pillars" data-anim>
+          <div class="pillar"><div class="ic">01</div><div class="t">核查</div><div class="d">先问来源，再谈立场。让证据走完流程，再让结论出门。</div></div>
+          <div class="pillar"><div class="ic">02</div><div class="t">语境</div><div class="d">给事实补上时间、地点与来龙去脉，碎片不是真相。</div></div>
+          <div class="pillar"><div class="ic">03</div><div class="t">透明</div><div class="d">把不确定性说清楚，而不是把话说满、说漂亮。</div></div>
+        </div>
+        <div class="endline" data-anim>工具会变，追问不该停。　—　感谢观看 · Q &amp; A</div>
+      </div>
+      <div class="seal" data-anim>结案<small>CASE CLOSED</small></div>
+      <div class="folio">VERDICT · THE END</div><div class="pageno">08 / 08</div>
+    </section>
+
+    <!-- 创意转场层 -->
+    <div class="fx" id="fx">
+      <div class="fx-seal"><i></i><i></i></div>
+      <div class="fx-glitch"></div>
+      <div class="fx-flip"></div>
+      <div class="fx-venetian"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="fx-string">
+        <svg viewBox="0 0 1280 720" preserveAspectRatio="none"><path d="M-20 600 Q 300 520 620 360 T 1300 120"/></svg>
+      </div>
+      <div class="fx-stamp"><div class="ring"></div><div class="word">结案</div></div>
+    </div>
+    <div class="sweep" id="sweep"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="prev" aria-label="上一页">←</button>
+  <div class="counter"><span id="cur">01</span> / 08</div>
+  <button id="next" aria-label="下一页">→</button>
+  <button id="spk" aria-label="演讲者模式" title="演讲者模式 (P)" style="font-size:11px;width:auto;padding:0 12px;border-radius:16px">演讲者 P</button>
+</div>
+<div class="progress" id="progress" style="width:12.5%"></div>
+<div class="hint">← → / 空格 翻页 · P 演讲者模式</div>
+
+<!-- 演讲者模式（guizang-ppt-skill presenter contract） -->
+<div id="speaker">
+  <div class="sp-main">
+    <div class="sp-bar">
+      <span class="sp-label">演讲者视图 · 当前页</span>
+      <span class="sp-timer" id="spTimer">00:00</span>
+      <button id="spToggle">暂停计时</button>
+      <button id="spReset">重置</button>
+      <button id="spClose">退出 (P / Esc)</button>
+    </div>
+    <div class="sp-screen" id="spCurrent"></div>
+    <div class="sp-progress"><i id="spBar"></i></div>
+    <div class="sp-notes" id="spNotes">— 讲稿备注 —</div>
+  </div>
+  <div class="sp-prev">
+    <div class="sp-label">下一页</div>
+    <div class="sp-screen" id="spNext"></div>
+    <div class="sp-bar" style="margin-top:auto">
+      <button id="spPrev">← 上一页</button>
+      <button id="spNxt">下一页 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var idx = 0, sweep = document.getElementById('sweep');
+  var cur = document.getElementById('cur'), progress = document.getElementById('progress');
+
+  // ===== 画面细节注入：胶片齿孔 / 时间码 / 漂浮尘埃 =====
+  (function injectDetails(){
+    var tcBase = 0;
+    slides.forEach(function(s, si){
+      // 胶片齿孔
+      var perfL = document.createElement('div'); perfL.className = 'perf l'; s.insertBefore(perfL, s.firstChild);
+      var perfR = document.createElement('div'); perfR.className = 'perf r'; s.insertBefore(perfR, s.firstChild);
+      // 时间码（黑页模拟录像）
+      if(s.classList.contains('black')){
+        var tc = document.createElement('div'); tc.className = 'timecode';
+        tc.innerHTML = '<span class="rec"></span>REC 00:0' + (si+1) + ':12:' + String(12+si*7).padStart(2,'0');
+        s.insertBefore(tc, s.firstChild);
+      }
+      // 漂浮尘埃（黑页 18 粒，纸页 10 粒）
+      var dust = document.createElement('div'); dust.className = 'dust';
+      var n = s.classList.contains('black') ? 18 : 10;
+      for(var k=0;k<n;k++){
+        var d = document.createElement('i');
+        var size = 1 + Math.random()*2.4;
+        d.style.width = d.style.height = size.toFixed(1)+'px';
+        d.style.left = (Math.random()*100).toFixed(1)+'%';
+        d.style.top = (20 + Math.random()*90).toFixed(1)+'%';
+        d.style.setProperty('--dx', ((Math.random()*80)-40).toFixed(0)+'px');
+        d.style.setProperty('--o', (0.18+Math.random()*0.42).toFixed(2));
+        d.style.animationDuration = (11+Math.random()*14).toFixed(1)+'s';
+        d.style.animationDelay = (-Math.random()*18).toFixed(1)+'s';
+        dust.appendChild(d);
+      }
+      s.insertBefore(dust, s.firstChild);
+    });
+  })();
+
+  // ===== 讲稿备注（guizang-ppt-skill presenter contract）=====
+  var SPEAKER_NOTES = [
+    "开场：把新闻传播里的'后真相'包装成一桩侦查案。先抛问题——谁杀死了真相？今天不当观众，当侦探。",
+    "交代侦查路线：案发、嫌疑人、物证、结案四章。提醒听众带着'证据意识'往下看。",
+    "案发现场：用一个合成情境说明——情绪跑得比事实快时，现场只剩猜测。强调这是教学模拟，不指向真实事件。",
+    "嫌疑人 A 算法：回音室不是阴谋，是数学。留存曲线决定可见性，而非公共价值。",
+    "嫌疑人 B 流量：愤怒是最便宜的燃料。热搜上疑问句永远比陈述句多。",
+    "嫌疑人 C 生成式 AI：眼见不再为实，造谣边际成本趋近于零，核查成最后防线。",
+    "物证推理：三个嫌疑人指向同一个共犯——注意力经济。这不是单点失误，是系统合谋。",
+    "结案陈词：真相不会自己回来。落到新闻人的三件事——核查、语境、透明。工具会变，追问不该停。"
+  ];
+
+  var fx = document.getElementById('fx');
+  var transitioning = false;
+
+  // 真正执行切页
+  function switchNow(next){
+    slides[idx].classList.remove('active');
+    slides[next].classList.add('active');
+    idx = next;
+    cur.textContent = String(idx + 1).padStart(2, '0');
+    progress.style.width = ((idx + 1) / slides.length * 100) + '%';
+    if(window.__playSlide) window.__playSlide(idx);
+    if(speakerOn) renderSpeaker();
+    history.replaceState(null, '', '#' + (idx + 1));
+  }
+
+  // 带创意转场的翻页
+  function show(i){
+    var next = (i + slides.length) % slides.length;
+    if(next === idx || transitioning) return;
+    var exportMode = document.body.classList.contains('export');
+
+    // 静态导出 / 演讲者预览：直接切，不放转场
+    if(exportMode){
+      switchNow(next);
+      return;
+    }
+
+    var tx = slides[next].dataset.transition || 'wipe';
+    var txName = {'seal':'打开案卷','glitch':'调取监控','flip':'翻阅档案','venetian':'切换嫌疑人','string':'牵引线索','stamp':'结案盖章'}[tx] || '';
+    document.querySelector('.hint').innerHTML = '← → / 空格 翻页 · P 演讲者 · <b>' + txName + '</b>';
+
+    // 默认扫光（封面回环等）
+    if(tx === 'wipe'){
+      switchNow(next);
+      sweep.classList.remove('run'); void sweep.offsetWidth; sweep.classList.add('run');
+      return;
+    }
+
+    transitioning = true;
+    document.getElementById('stage').classList.add('fxing');
+    if(tx === 'flip') slides[idx].classList.add('flip-out');
+    fx.className = 'fx on t-' + tx;
+    void fx.offsetWidth;
+    fx.classList.add('run');
+
+    // 动画覆盖到最满时切页
+    setTimeout(function(){
+      switchNow(next);
+      if(tx === 'flip') slides[next].classList.add('flip-in');
+    }, 440);
+    // 动画结束清理
+    setTimeout(function(){
+      fx.className = 'fx';
+      document.getElementById('stage').classList.remove('fxing');
+      slides.forEach(function(s){ s.classList.remove('flip-in','flip-out'); });
+      transitioning = false;
+    }, 940);
+  }
+  window.showSlide = function(i){ show(i); };
+  document.getElementById('prev').addEventListener('click', function(){ show(idx - 1); });
+  document.getElementById('next').addEventListener('click', function(){ show(idx + 1); });
+
+  // ===== 演讲者模式 =====
+  var speakerOn = false, spEl = document.getElementById('speaker');
+  var elapsed = 0, running = true, spTimerId = null;
+  function cloneSlide(holder, i){
+    holder.innerHTML = '';
+    if(i < 0 || i >= slides.length) return;
+    var c = slides[i].cloneNode(true);
+    c.classList.add('active');
+    c.removeAttribute('data-anim');
+    c.querySelectorAll('[data-anim]').forEach(function(el){ el.style.opacity='1'; el.style.transform='none'; });
+    c.style.transform = 'scale(' + (holder.clientWidth/1280) + ')';
+    holder.appendChild(c);
+  }
+  function renderSpeaker(){
+    cloneSlide(document.getElementById('spCurrent'), idx);
+    cloneSlide(document.getElementById('spNext'), idx + 1);
+    document.getElementById('spNotes').textContent = SPEAKER_NOTES[idx] || '— 无备注 —';
+    document.getElementById('spBar').style.width = ((idx+1)/slides.length*100)+'%';
+  }
+  function fmt(s){ var m=Math.floor(s/60), ss=s%60; return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0'); }
+  function tick(){ if(running){ elapsed++; document.getElementById('spTimer').textContent = fmt(elapsed); } }
+  function openSpeaker(){
+    speakerOn = true; spEl.classList.add('on');
+    renderSpeaker(); if(!spTimerId) spTimerId = setInterval(tick, 1000);
+  }
+  function closeSpeaker(){ speakerOn = false; spEl.classList.remove('on'); }
+  document.getElementById('spk').addEventListener('click', openSpeaker);
+  document.getElementById('spClose').addEventListener('click', closeSpeaker);
+  document.getElementById('spPrev').addEventListener('click', function(){ show(idx-1); });
+  document.getElementById('spNxt').addEventListener('click', function(){ show(idx+1); });
+  document.getElementById('spToggle').addEventListener('click', function(){
+    running = !running; this.textContent = running ? '暂停计时' : '继续计时';
+  });
+  document.getElementById('spReset').addEventListener('click', function(){ elapsed=0; document.getElementById('spTimer').textContent='00:00'; });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'p' || e.key === 'P'){ e.preventDefault(); speakerOn ? closeSpeaker() : openSpeaker(); return; }
+    if(e.key === 'Escape' && speakerOn){ closeSpeaker(); return; }
+    if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].indexOf(e.key) >= 0){ e.preventDefault(); show(idx + 1); }
+    if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(e.key) >= 0){ e.preventDefault(); show(idx - 1); }
+    if(e.key === 'Home'){ show(0); }
+    if(e.key === 'End'){ show(slides.length - 1); }
+  });
+  var x0 = null;
+  document.addEventListener('touchstart', function(e){ x0 = e.changedTouches[0].screenX; });
+  document.addEventListener('touchend', function(e){
+    if(x0 === null) return;
+    var dx = e.changedTouches[0].screenX - x0;
+    if(Math.abs(dx) > 60) show(idx + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+  function fit(){
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720) * 0.985;
+    document.getElementById('stage').style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit); fit();
+  if(location.search.indexOf('export=1') >= 0){
+    document.body.classList.add('export');
+    document.querySelector('.controls').style.display = 'none';
+    document.querySelector('.progress').style.display = 'none';
+    document.querySelector('.hint').style.display = 'none';
+    document.getElementById('stage').style.transform = 'none';
+    document.getElementById('wrap').style.position = 'static';
+    document.getElementById('stage').style.boxShadow = 'none';
+  }
+  var h = parseInt((location.hash || '').replace('#',''), 10);
+  if(h && h >= 1 && h <= slides.length){ slides[idx].classList.remove('active'); idx = h - 1; slides[idx].classList.add('active'); cur.textContent = String(idx+1).padStart(2,'0'); progress.style.width = ((idx+1)/slides.length*100)+'%'; }
+</script>
+
+<!-- ===== Motion One 入场动效（来自 guizang-ppt-skill，本地优先 + CDN 兜底）===== -->
+<script type="module">
+let motion;
+try { motion = await import('./assets/motion.min.js'); }
+catch(e1) {
+  try { motion = await import('https://cdn.jsdelivr.net/npm/motion@11.11.17/+esm'); }
+  catch(e2) {
+    document.querySelectorAll('[data-anim]').forEach(function(el){ el.style.opacity='1'; el.style.transform='none'; });
+  }
+}
+// 导出/静态模式：直接显示所有元素，避免动画隐藏内容
+if(document.body.classList.contains('export')){
+  document.querySelectorAll('[data-anim]').forEach(function(el){ el.style.opacity='1'; el.style.transform='none'; });
+}
+
+if(motion && !document.body.classList.contains('export')){
+  const { animate, stagger } = motion;
+  document.body.classList.add('motion-ready');
+  const EASE = [.22, 1, .36, 1];
+  function playSlide(i){
+    const slide = slides[i];
+    if(!slide) return;
+    const recipe = slide.dataset.animate || 'cascade';
+    slide.querySelectorAll('[data-anim]').forEach(function(el){ el.style.opacity=''; el.style.transform=''; });
+    const all = Array.prototype.slice.call(slide.querySelectorAll('[data-anim]'));
+    if(!all.length) return;
+    if(recipe === 'hero'){
+      animate(all, {opacity:[0,1], y:[14,0]}, {duration:.9, delay:stagger(.16, {start:.2}), easing:EASE});
+    } else if(recipe === 'directional'){
+      const lefts = all.filter(function(el){return el.dataset.anim==='left';});
+      const rights = all.filter(function(el){return el.dataset.anim==='right';});
+      const others = all.filter(function(el){return !['left','right'].includes(el.dataset.anim);});
+      if(others.length) animate(others, {opacity:[0,1], y:[12,0]}, {duration:.6, delay:stagger(.1, {start:.15}), easing:EASE});
+      if(lefts.length) animate(lefts, {opacity:[0,1], x:[-24,0]}, {duration:.8, delay:.35, easing:EASE});
+      if(rights.length) animate(rights, {opacity:[0,1], x:[24,0]}, {duration:.8, delay:.55, easing:EASE});
+    } else if(recipe === 'quote'){
+      const lines = all.filter(function(el){return el.dataset.anim==='line';});
+      const others = all.filter(function(el){return el.dataset.anim!=='line';});
+      if(others.length) animate(others, {opacity:[0,1], y:[8,0]}, {duration:.6, delay:stagger(.1, {start:.15}), easing:EASE});
+      if(lines.length) animate(lines, {opacity:[.35,1], y:[10,0]}, {duration:.8, delay:stagger(.5, {start:.45}), easing:EASE});
+    } else {
+      animate(all, {opacity:[0,1], y:[16,0]}, {duration:.75, delay:stagger(.1, {start:.15}), easing:EASE});
+    }
+  }
+  window.__playSlide = playSlide;
+  playSlide(idx);
+}
+</script>
+</body>
+</html>
